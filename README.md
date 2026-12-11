@@ -20,7 +20,9 @@ With Docker running in Linux container mode, build and start the image from this
 
 ```powershell
 docker build -t language-desk .
-docker run --rm -p 127.0.0.1:3001:3001 language-desk
+docker run -d --name language-desk -p 127.0.0.1:3003:3001 language-desk
 ```
 
-Open http://127.0.0.1:3001/ in your browser. If another process is using port 3001, publish a different host port with `-p 127.0.0.1:3002:3001` and open http://127.0.0.1:3002/.
+Open http://127.0.0.1:3003/ in your browser. In the port mapping, `3003` is the port on your computer and `3001` is the port inside the container. If port 3003 is in use, change the host port and open the matching URL.
+
+Run `docker stop language-desk` to stop the container and `docker start language-desk` to start the existing container again.
