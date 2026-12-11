@@ -1,0 +1,79 @@
+{
+  "eng": {
+    "name": "English",
+    "targets": [
+      "cat",
+      "epo",
+      "glg",
+      "spa"
+    ]
+  },
+  "spa": {
+    "name": "Spanish",
+    "targets": [
+      "cat",
+      "eng",
+      "epo",
+      "fra",
+      "glg",
+      "ita",
+      "por"
+    ]
+  },
+  "fra": {
+    "name": "French",
+    "targets": [
+      "cat",
+      "epo",
+      "spa"
+    ]
+  },
+  "por": {
+    "name": "Portuguese",
+    "targets": [
+      "cat",
+      "glg",
+      "spa"
+    ]
+  },
+  "cat": {
+    "name": "Catalan",
+    "targets": [
+      "eng",
+      "epo",
+      "fra",
+      "ita",
+      "por",
+      "ron",
+      "spa"
+    ]
+  },
+  "ita": {
+    "name": "Italian",
+    "targets": [
+      "cat",
+      "spa"
+    ]
+  },
+  "ron": {
+    "name": "Romanian",
+    "targets": [
+      "cat",
+      "spa"
+    ]
+  },
+  "glg": {
+    "name": "Galician",
+    "targets": [
+      "eng",
+      "por",
+      "spa"
+    ]
+  },
+  "epo": {
+    "name": "Esperanto",
+    "targets": [
+      "eng"
+    ]
+  }
+}

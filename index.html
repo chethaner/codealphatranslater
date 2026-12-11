@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Language Desk · CodeAlpha translator</title>
+<style>
+:root{--ink:#17243a;--blue:#214fc0;--muted:#58687b;--line:#cbd2dc;--paper:#f7f6f0;color-scheme:light}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "DM Sans",Arial,sans-serif}button,select,textarea{font:inherit}button,select{cursor:pointer}button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #5392e6;outline-offset:3px}button:disabled{cursor:default;opacity:.48}
+header{border-bottom:1px solid var(--line)}.bar,main{width:min(100% - 40px,1050px);margin:auto}.bar{display:flex;align-items:center;gap:11px;padding:17px 0}.mark{background:var(--blue);border-radius:8px;color:white;padding:3px 9px;font:italic 24px/1.2 Georgia,serif}.brand{font:600 22px Georgia,serif;letter-spacing:-1px}.credit{margin-left:auto;color:var(--muted);font-size:13px}
+main{padding:clamp(36px,6vw,76px) 0}.kicker,.panel-label{font:600 11px/1.5 "IBM Plex Mono",monospace;letter-spacing:.13em;text-transform:uppercase}.kicker{color:var(--blue)}
+h1{margin:4px 0 8px;font:normal clamp(45px,6.4vw,76px)/1.1 "Instrument Serif",Georgia,serif;letter-spacing:-.055em}.intro{margin:0 0 30px;color:var(--muted)}.workspace{border:1px solid var(--line);border-radius:16px;background:#fff;overflow:hidden}
+.panels{display:grid;grid-template-columns:1fr 1fr;position:relative}.pane{min-width:0;padding:26px;display:flex;flex-direction:column}.pane.target{background:#eef3fc;border-left:1px solid var(--line)}.panel-label{display:block;color:var(--muted);margin-bottom:4px}
+select{color:var(--ink);background:transparent;border:0;width:fit-content;max-width:100%;font-size:23px;font-weight:600;padding:1px 4px 1px 0}select option{background:#fff;color:var(--ink)}.writing{margin-top:22px;border-top:1px solid var(--line);padding-top:17px;flex:1}textarea,output{display:block;width:100%;min-height:145px;color:var(--ink);font:normal 24px/1.43 Georgia,serif;overflow-wrap:anywhere}textarea{background:transparent;border:0;resize:vertical}textarea::placeholder,.empty{color:#65758a}output{white-space:pre-wrap}
+.meta{min-height:30px;font:13px/1.5 Arial,sans-serif;color:var(--muted);display:flex;align-items:center;justify-content:space-between;margin-top:8px;gap:7px}.textbutton{padding:3px 0;background:none;color:var(--blue);border:0;font-weight:600}.swap{border:1px solid var(--line);background:white;color:var(--blue);width:36px;height:36px;border-radius:50%;font-size:19px;position:absolute;left:50%;top:39px;transform:translateX(-50%)}
+.actionbar{border-top:1px solid var(--line);padding:17px 26px;display:flex;align-items:center;gap:16px;justify-content:space-between}.submit{color:white;background:var(--blue);border:0;border-radius:8px;padding:11px 23px;font-weight:600}.submit:enabled:hover{background:#153e9d}.status{font-size:14px;color:var(--muted)}.foot{font-size:13px;color:var(--muted);margin:13px 0 0}
+@media(max-width:680px){.bar,main{width:calc(100% - 28px)}main{padding-top:30px}.panels{grid-template-columns:1fr}.pane{padding:17px}.pane.target{border-left:0;border-top:1px solid var(--line)}.writing{margin-top:12px;padding-top:10px}textarea,output{min-height:80px;font-size:20px}.swap{top:13px;right:17px;left:auto;transform:none}.actionbar{padding:13px 17px}.intro{margin-bottom:18px}.status{font-size:12px}}
+</style>
+</head>
+<body>
+<header><div class="bar"><span class="mark" aria-hidden="true">Aa</span><strong class="brand">Language Desk</strong><span class="credit">CodeAlpha · AI projects</span></div></header>
+<main><div class="kicker">Language translation tool</div><h1>Translate a passage.</h1><p class="intro">Choose your languages and enter the text you want to translate.</p>
+<form class="workspace" id="translator">
+<div class="panels"><section class="pane"><label for="source" class="panel-label">Translate from</label><select id="source" required></select>
+<div class="writing"><textarea id="input" aria-label="Source text" dir="auto" placeholder="Enter your text here…" required></textarea></div>
+<div class="meta"><span id="count">0 / 1,000</span><button type="button" class="textbutton" id="example" disabled>Try an example</button></div></section>
+<button type="button" class="swap" id="swap" aria-label="Swap languages" title="Swap languages" disabled>⇄</button>
+<section class="pane target"><label for="target" class="panel-label">Translate into</label><select id="target" required></select>
+<div class="writing"><output id="output" dir="auto" class="empty" aria-label="Translated text">Your translation appears here.</output></div>
+<div class="meta"><button type="button" class="textbutton" id="copy" disabled>Copy translation</button></div></section></div>
+<div class="actionbar"><span id="status" role="status" class="status"></span><button type="submit" id="submit" class="submit" disabled>Translate →</button></div></form>
+<p class="foot">Your text is sent to Apertium, with MyMemory as a fallback.</p></main>
+<script>
+const el = id => document.getElementById(id);
+const source = el('source'), target = el('target'), input = el('input'), output = el('output');
+const submit = el('submit'), status = el('status'), copy = el('copy'), swap = el('swap');
+const examples = {eng:'Good morning',spa:'Buenos días',fra:'Bonjour',por:'Bom dia',cat:'Bon dia',ita:'Buongiorno',ron:'Bună dimineața',glg:'Bos días',epo:'Bonan matenon'};
+let languages = {}, pending = null, translation = '', languageLoadError = '';
+function resetOutput() {
+  pending?.abort(); pending = null;
+  translation = ''; output.textContent = 'Your translation appears here.'; output.className = 'empty';
+  copy.disabled = true; status.textContent = languageLoadError;
+  const length = Array.from(input.value).length;
+  el('count').textContent = length.toLocaleString() + ' / 1,000';
+  if (length > 1000 && !languageLoadError) status.textContent = 'Shorten your text to 1,000 characters.';
+  submit.disabled = !target.value || !input.value.trim() || length > 1000;
+  swap.disabled = !languages[target.value]?.targets.includes(source.value);
+  swap.title = swap.disabled ? 'Reverse translation is unavailable for this pair' : 'Swap languages';
+}
+function setTargets(preferred) {
+  const codes = languages[source.value].targets;
+  target.replaceChildren(...codes.map(code => new Option(languages[code].name, code)));
+  if (codes.includes(preferred)) target.value = preferred;
+  resetOutput();
+}
+async function init() {
+  try {
+    const r = await fetch('languages');
+    if (!r.ok) throw Error();
+    languages = await r.json();
+    for (const [code,lang] of Object.entries(languages).sort((a,b) => a[1].name.localeCompare(b[1].name)))
+      source.add(new Option(lang.name, code));
+    source.value = 'eng'; setTargets('spa');
+    el('example').disabled = false;
+  } catch {
+    languageLoadError = 'Could not load languages. Reload the page to try again.';
+    resetOutput();
+  }
+}
+source.onchange = () => setTargets(target.value);
+target.onchange = input.oninput = resetOutput;
+el('example').onclick = () => { if (source.value) {input.value = examples[source.value]; resetOutput(); input.focus();} };
+swap.onclick = () => {
+  const from = source.value;
+  source.value = target.value; if (translation) input.value = translation;
+  setTargets(from); input.focus();
+};
+el('translator').onsubmit = async event => {
+  event.preventDefault();
+  if (submit.disabled) return;
+  const request = new AbortController(); pending = request;
+  submit.disabled = true; copy.disabled = true; status.textContent = 'Translating…';
+  try {
+    const r = await fetch('api/translate', {method:'POST',headers:{'Content-Type':'application/json'},signal:request.signal,
+      body:JSON.stringify({source:source.value,target:target.value,text:input.value})});
+    const data = await r.json();
+    if (!r.ok) {
+      if (pending === request) status.textContent = data.error || 'Translation failed. Please try again.';
+      return;
+    }
+    if (pending !== request) return;
+    translation = data.translation; output.textContent = translation; output.className = '';
+    copy.disabled = false; status.textContent = 'Translation ready.';
+  } catch {
+    if (pending !== request) return;
+    status.textContent = 'Translation failed. Please try again.';
+  } finally {
+    if (pending === request) { pending = null; submit.disabled = false; copy.disabled = !translation; }
+  }
+};
+copy.onclick = async () => {
+  try { await navigator.clipboard.writeText(translation); status.textContent = 'Translation copied.'; }
+  catch { status.textContent = 'Select the translated text to copy it manually.'; }
+};
+init();
+</script></body></html>
